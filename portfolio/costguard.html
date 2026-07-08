@@ -1,0 +1,741 @@
+<title>CostGuard — F&B Variance & Cost Control Command Center</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#f4f3ef; --surface:#fcfcfb; --surface-2:#f0efec;
+    --ink:#131310; --ink-2:#52514e; --muted:#898781;
+    --line:#e1e0d9; --hair:rgba(11,11,11,.10); --axis:#c3c2b7;
+    --accent:#2a78d6; --accent-strong:#1c5cab; --accent-wash:rgba(42,120,214,.10);
+    --good:#0ca30c; --good-text:#006300; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+    --s1:#2a78d6; --s2:#1baf7a; --s3:#eda100; --s4:#4a3aa7; --s5:#e34948;
+    --divneg:#2a78d6; --divpos:#d03b3b; --divmid:#f0efec;
+    --shadow:0 1px 2px rgba(11,11,11,.05), 0 4px 16px rgba(11,11,11,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d0d0d; --surface:#1a1a19; --surface-2:#232322;
+      --ink:#f5f4ef; --ink-2:#c3c2b7; --muted:#898781;
+      --line:#2c2c2a; --hair:rgba(255,255,255,.10); --axis:#383835;
+      --accent:#3987e5; --accent-strong:#6da7ec; --accent-wash:rgba(57,135,229,.14);
+      --good-text:#0ca30c;
+      --s1:#3987e5; --s2:#199e70; --s3:#c98500; --s4:#9085e9; --s5:#e66767;
+      --divneg:#3987e5; --divmid:#383835;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0d0d0d; --surface:#1a1a19; --surface-2:#232322;
+    --ink:#f5f4ef; --ink-2:#c3c2b7; --muted:#898781;
+    --line:#2c2c2a; --hair:rgba(255,255,255,.10); --axis:#383835;
+    --accent:#3987e5; --accent-strong:#6da7ec; --accent-wash:rgba(57,135,229,.14);
+    --good-text:#0ca30c;
+    --s1:#3987e5; --s2:#199e70; --s3:#c98500; --s4:#9085e9; --s5:#e66767;
+    --divneg:#3987e5; --divmid:#383835;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
+  }
+  :root[data-theme="light"]{
+    --bg:#f4f3ef; --surface:#fcfcfb; --surface-2:#f0efec;
+    --ink:#131310; --ink-2:#52514e; --muted:#898781;
+    --line:#e1e0d9; --hair:rgba(11,11,11,.10); --axis:#c3c2b7;
+    --accent:#2a78d6; --accent-strong:#1c5cab; --accent-wash:rgba(42,120,214,.10);
+    --good-text:#006300;
+    --s1:#2a78d6; --s2:#1baf7a; --s3:#eda100; --s4:#4a3aa7; --s5:#e34948;
+    --divneg:#2a78d6; --divmid:#f0efec;
+    --shadow:0 1px 2px rgba(11,11,11,.05), 0 4px 16px rgba(11,11,11,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  .mono{font-family:ui-monospace,"SF Mono","Cascadia Code",Consolas,Menlo,monospace}
+  header{background:var(--surface);border-bottom:1px solid var(--line);padding:0 28px}
+  .mast{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:18px 0 14px}
+  .wordmark{display:flex;align-items:baseline;gap:10px;flex:1;min-width:0}
+  .wordmark h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+  .wordmark h1 .g{color:var(--accent)}
+  .wordmark .tag{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;letter-spacing:.12em;border:1px solid var(--hair);color:var(--ink-2);background:var(--accent-wash);padding:4px 9px;border-radius:3px;white-space:nowrap}
+  .btn-ghost{background:none;border:1px solid var(--line);color:var(--ink-2);border-radius:6px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .btn-ghost:hover{background:var(--surface-2)}
+  nav{max-width:1180px;margin:0 auto;display:flex;gap:2px;overflow-x:auto}
+  nav button{appearance:none;background:none;border:none;border-bottom:2px solid transparent;padding:9px 14px 11px;font:inherit;font-size:13.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+  nav button:hover{color:var(--ink)}
+  nav button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+  nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  main{max-width:1180px;margin:0 auto;padding:26px 28px 80px}
+  section.view{display:none}
+  section.view.on{display:block}
+  .eyebrow{font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  h2{font-size:19px;font-weight:750;letter-spacing:-.02em;margin:0 0 4px;text-wrap:balance}
+  .sub{color:var(--ink-2);font-size:13.5px;margin:0 0 20px;max-width:68ch}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:0 0 22px}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px 13px;box-shadow:var(--shadow)}
+  .tile .k{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .tile .v{font-size:26px;font-weight:750;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+  .tile .d{font-size:12.5px;color:var(--ink-2)}
+  .tile .d.good{color:var(--good-text);font-weight:600}
+  .tile .d.bad{color:var(--crit);font-weight:600}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:18px 20px;margin:0 0 18px}
+  .card h3{margin:0 0 2px;font-size:15px;font-weight:700}
+  .card .note{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .tblwrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th{text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th.r,td.r{text-align:right}
+  th.sortable{cursor:pointer}
+  th.sortable:hover{color:var(--ink)}
+  td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  td.num,td.r{font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace;font-size:12.8px}
+  tr:hover td{background:var(--surface-2)}
+  tr.total td{font-weight:700;border-top:2px solid var(--axis)}
+  .pill{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;letter-spacing:.08em;padding:3px 8px;border-radius:20px;border:1px solid var(--hair);white-space:nowrap}
+  .pill.ok{color:var(--good-text);border-color:var(--good)}
+  .pill.watch{color:#9a6a00;border-color:var(--warn)}
+  :root[data-theme="dark"] .pill.watch{color:var(--warn)}
+  @media (prefers-color-scheme: dark){.pill.watch{color:var(--warn)}}
+  .pill.crit{color:var(--crit);border-color:var(--crit)}
+  .pill.a{color:var(--accent);border-color:var(--accent)}
+  .pill.b{color:var(--ink-2);border-color:var(--axis)}
+  .pill.c{color:var(--muted);border-color:var(--line)}
+  label.f{display:block;font-size:12px;color:var(--ink-2);margin:0 0 3px;font-weight:600}
+  input,select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+  input[type=number]{font-variant-numeric:tabular-nums}
+  .frow{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+  .frow>div{flex:1;min-width:130px}
+  .btn{background:var(--ink);color:var(--bg);border:none;border-radius:6px;padding:8px 16px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  .btn:hover{opacity:.88}
+  .btn.acc{background:var(--accent-strong);color:#fff}
+  .btn.sm{padding:5px 10px;font-size:12.5px}
+  .btn.danger{background:var(--crit);color:#fff}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .chart{width:100%}
+  .chart svg{display:block;width:100%;height:auto}
+  .gridline{stroke:var(--line);stroke-width:1}
+  .axisline{stroke:var(--axis);stroke-width:1}
+  .ticktext{fill:var(--muted);font-family:ui-monospace,Consolas,monospace;font-size:10px}
+  .dlabel{fill:var(--ink-2);font-family:ui-monospace,Consolas,monospace;font-size:10.5px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0;font-size:12px;color:var(--ink-2)}
+  .legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  #tip{position:fixed;pointer-events:none;z-index:50;display:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:7px 10px;font-size:12px;line-height:1.45;box-shadow:var(--shadow);max-width:280px}
+  #tip .num{font-variant-numeric:tabular-nums}
+  .prose{max-width:74ch}
+  .prose h3{font-size:16px;margin:26px 0 6px}
+  .prose p,.prose li{font-size:14px;color:var(--ink-2)}
+  .prose li{margin:0 0 6px}
+  .prose code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+  .prose .formula{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 14px;margin:8px 0;overflow-x:auto;white-space:pre;color:var(--ink)}
+  footer{max-width:1180px;margin:0 auto;padding:0 28px 40px;color:var(--muted);font-size:12px}
+  footer .mono{letter-spacing:.08em}
+  @media print{header nav,.btnrow,.btn{display:none} body{background:#fff}}
+</style>
+
+<header>
+  <div class="mast">
+    <div class="wordmark">
+      <h1>COST<span class="g">GUARD</span></h1>
+      <span class="tag">F&amp;B Variance &amp; Cost Control Command Center · AED</span>
+    </div>
+    <span class="badge">BUILT WITH CLAUDE FABLE 5</span>
+    <button class="btn-ghost" id="themeBtn" aria-label="Toggle theme">◐ Theme</button>
+  </div>
+  <nav id="nav" aria-label="Sections">
+    <button data-v="cc" class="on">Command Center</button>
+    <button data-v="var">Variance</button>
+    <button data-v="waste">Waste Log</button>
+    <button data-v="abc">ABC Analysis</button>
+    <button data-v="data">Data</button>
+    <button data-v="manual">Manual</button>
+  </nav>
+</header>
+
+<div id="tip" role="status"></div>
+
+<main>
+
+<!-- ============ COMMAND CENTER ============ -->
+<section class="view on" id="v-cc">
+  <p class="eyebrow">Month-to-date · period <span id="ccPeriod"></span></p>
+  <h2>The cost position, before the P&amp;L tells you</h2>
+  <p class="sub">Actual usage comes from the inventory equation (opening + purchases − closing); theoretical comes from POS sales × recipes. The gap between them is leakage — and it's ranked below.</p>
+  <div class="tiles" id="ccTiles"></div>
+  <div class="card">
+    <h3>Daily flash cost % — food &amp; beverage</h3>
+    <p class="note">The daily flash against target. A single bad day is noise; three rising days is a trend worth a walk to the kitchen. Hover for exact figures.</p>
+    <div class="chart" id="chFlash"></div>
+    <div class="legend" id="chFlashLeg"></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Top usage variances (AED)</h3>
+      <p class="note">Over-usage pulls right (red), favorable pulls left (blue). This is tomorrow morning's spot-check list.</p>
+      <div class="chart" id="chVar"></div>
+    </div>
+    <div class="card">
+      <h3>Reorder alerts — below par</h3>
+      <p class="note">Closing stock under par level. Suggested order tops back up to 1.5× par.</p>
+      <div id="parList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VARIANCE ============ -->
+<section class="view" id="v-var">
+  <p class="eyebrow">Reconciliation</p>
+  <h2>Theoretical vs. actual usage</h2>
+  <p class="sub">Status thresholds: within ±2% is normal shrink, ±5% needs a look, beyond that is critical (thresholds adjustable on Data tab). Click a column header to sort.</p>
+  <div class="card">
+    <div class="frow" style="margin-bottom:6px">
+      <div style="max-width:200px">
+        <label class="f" for="varCat">Category</label>
+        <select id="varCat"><option value="all">All</option><option>Food</option><option>Beverage</option></select>
+      </div>
+      <div style="max-width:200px">
+        <label class="f" for="varStatus">Status</label>
+        <select id="varStatus"><option value="all">All</option><option value="crit">Critical only</option><option value="watch">Watch + critical</option></select>
+      </div>
+    </div>
+    <div class="tblwrap"><table id="varTbl"></table></div>
+  </div>
+</section>
+
+<!-- ============ WASTE ============ -->
+<section class="view" id="v-waste">
+  <p class="eyebrow">Shrinkage capture</p>
+  <h2>Waste &amp; spoilage log</h2>
+  <p class="sub">Every kilo binned without a record becomes "unexplained variance" at month-end. Log it here and variance review becomes explanation, not interrogation.</p>
+  <div class="card">
+    <h3>Log an entry</h3>
+    <div class="frow" style="margin-top:8px">
+      <div><label class="f" for="wDate">Date</label><input type="date" id="wDate"></div>
+      <div style="min-width:200px"><label class="f" for="wItem">Item</label><select id="wItem"></select></div>
+      <div><label class="f" for="wQty">Qty (purchase units)</label><input type="number" id="wQty" min="0" step="0.01" value="1"></div>
+      <div><label class="f" for="wReason">Reason</label>
+        <select id="wReason"><option>Spoilage</option><option>Prep waste</option><option>Over-production</option><option>Expired</option><option>Breakage</option><option>Comp / staff meal</option></select></div>
+      <div style="align-self:flex-end"><button class="btn acc" id="wAdd" style="width:100%">Log waste</button></div>
+    </div>
+  </div>
+  <div class="tiles" id="wasteTiles"></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Waste by reason (AED, MTD)</h3>
+      <p class="note">Where the money actually leaks. Over-production is a forecasting problem; spoilage is a purchasing problem.</p>
+      <div class="chart" id="chWasteReason"></div>
+    </div>
+    <div class="card">
+      <h3>Latest entries</h3>
+      <p class="note">Most recent first. Delete mistakes with ×.</p>
+      <div class="tblwrap"><table id="wasteTbl"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABC ============ -->
+<section class="view" id="v-abc">
+  <p class="eyebrow">Pareto discipline</p>
+  <h2>ABC analysis — where counting time should go</h2>
+  <p class="sub">Class A items are ~20% of SKUs carrying ~80% of consumption value: count them daily or weekly. Class C can wait for month-end. This is how a small audit team covers a big storeroom.</p>
+  <div class="card">
+    <h3>Consumption value Pareto</h3>
+    <p class="note">Bars: usage value per item (sorted). Line: cumulative share. Class breaks at 80% and 95%.</p>
+    <div class="chart" id="chAbc"></div>
+    <div class="legend" id="chAbcLeg"></div>
+  </div>
+  <div class="card">
+    <h3>Count schedule</h3>
+    <div class="tblwrap"><table id="abcTbl"></table></div>
+  </div>
+</section>
+
+<!-- ============ DATA ============ -->
+<section class="view" id="v-data">
+  <p class="eyebrow">Data room</p>
+  <h2>Inventory, revenue &amp; thresholds</h2>
+  <p class="sub">Everything autosaves to this browser. In production this table is a nightly feed from your inventory system (FMC, FBM) and POS (Micros, XNPOS) — here you can type or import.</p>
+  <div class="card">
+    <h3>Period settings</h3>
+    <div class="frow" style="margin-top:10px">
+      <div style="max-width:190px"><label class="f" for="setPeriod">Period label</label><input id="setPeriod"></div>
+      <div style="max-width:190px"><label class="f" for="setRevF">Food revenue (net AED)</label><input type="number" id="setRevF" min="0"></div>
+      <div style="max-width:190px"><label class="f" for="setRevB">Beverage revenue (net AED)</label><input type="number" id="setRevB" min="0"></div>
+      <div style="max-width:160px"><label class="f" for="setTgtF">Food cost target %</label><input type="number" id="setTgtF" min="1" max="99" step="0.5"></div>
+      <div style="max-width:160px"><label class="f" for="setTgtB">Bev cost target %</label><input type="number" id="setTgtB" min="1" max="99" step="0.5"></div>
+      <div style="max-width:160px"><label class="f" for="setWatch">Watch threshold ±%</label><input type="number" id="setWatch" min="0.5" step="0.5"></div>
+      <div style="max-width:160px"><label class="f" for="setCrit">Critical threshold ±%</label><input type="number" id="setCrit" min="1" step="0.5"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Inventory master — period movement</h3>
+    <p class="note">Quantities in purchase units. Theoretical usage is what POS sales say you should have consumed.</p>
+    <div class="tblwrap"><table id="invTbl"></table></div>
+    <div class="btnrow" style="margin-top:12px"><button class="btn sm" id="addItem">+ Add item</button></div>
+  </div>
+  <div class="card">
+    <h3>Import / export</h3>
+    <div class="btnrow">
+      <button class="btn sm" id="expVar">Export variance report CSV</button>
+      <button class="btn sm" id="expWaste">Export waste log CSV</button>
+      <button class="btn sm" id="expAll">Export full dataset (JSON)</button>
+      <button class="btn sm" id="impAll">Import dataset (JSON)</button>
+      <input type="file" id="impFile" accept=".json" style="display:none">
+      <button class="btn sm danger" id="resetAll">Reset to demo data</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MANUAL ============ -->
+<section class="view" id="v-manual">
+  <p class="eyebrow">Operator's manual</p>
+  <h2>How to run CostGuard — and how to talk about it</h2>
+  <div class="prose">
+    <h3>What this product is</h3>
+    <p>CostGuard is the daily cost controller's command center: it reconciles theoretical usage (what POS sales say the kitchen should have consumed) against actual usage (what the storeroom says left the shelf), prices the gap, logs waste so variance has an explanation, and runs ABC analysis so counting effort follows value. It's the monthly F&amp;B cost reconciliation — turned into a living daily instrument.</p>
+
+    <h3>60-second demo script (for the interview)</h3>
+    <ul>
+      <li><b>Command Center:</b> "Actual food cost is 29.8% against a 28% target — but the point is the decomposition. The variance chart ranks exactly which items leak."</li>
+      <li><b>Variance tab:</b> "Beef tenderloin shows 6% over-usage — that's either portioning drift or receiving shortfall. At S Hotel Group I chased exactly this list weekly; that discipline took food cost from 32% to 28%."</li>
+      <li><b>Waste Log:</b> "Unexplained variance is an accusation; logged waste is a process. Every entry is costed instantly."</li>
+      <li><b>ABC:</b> "I don't count 200 SKUs daily. I count the 20 that carry 80% of the value. The tool builds that schedule."</li>
+    </ul>
+
+    <h3>The daily routine this replaces</h3>
+    <ul>
+      <li><b>07:30 — Flash:</b> yesterday's purchases and sales post; the daily flash line updates. Three rising days = walk the kitchen.</li>
+      <li><b>Receiving hours:</b> waste log open in the storeroom; spoilage and short-delivery rejections logged at the door.</li>
+      <li><b>Weekly:</b> spot-count all Class A items; investigate every critical variance with the chef — with the AED figure, not an opinion.</li>
+      <li><b>Month-end:</b> export the variance report CSV straight into the cost pack. The reconciliation is already done.</li>
+    </ul>
+
+    <h3>The formulas (audit-ready)</h3>
+    <div class="formula">actual usage qty  = opening + purchases − closing
+actual usage AED  = usage qty × unit cost
+theoretical AED   = theoretical qty (from POS × recipes) × unit cost
+variance          = actual − theoretical      (+ = over-usage, leakage)
+variance %        = variance ÷ theoretical × 100
+actual cost %     = Σ actual usage AED ÷ net revenue × 100
+status            = |var%| ≤ watch → OK · ≤ critical → WATCH · else CRITICAL
+                    (small-value items need ≥ AED 50 variance to flag)</div>
+    <div class="formula">ABC: sort items by actual usage value, descending
+cumulative share ≤ 80%  → A  (count weekly, lock storage)
+cumulative share ≤ 95%  → B  (count fortnightly)
+else                    → C  (count at month-end)</div>
+
+    <h3>Reading the variance sign</h3>
+    <p>Positive variance (red, right) means the storeroom lost more than sales justify: over-portioning, waste that wasn't logged, receiving shortfalls, or theft. Negative variance (blue, left) is usage below theoretical — usually under-portioning or recipe drift, which is a <em>guest experience</em> problem wearing a favorable mask. Both directions get investigated; only the sizes differ in urgency.</p>
+
+    <h3>Why waste logging changes the conversation</h3>
+    <p>Variance without a waste log reads as suspicion. Variance with a waste log decomposes into: explained (logged spoilage, prep waste, comps) and unexplained (the real investigation). Chefs cooperate with a system that lets them explain — that cultural shift is half the savings.</p>
+
+    <h3>Data &amp; portability</h3>
+    <ul>
+      <li>Autosaves to browser localStorage. Export the variance report or waste log as CSV for the month-end pack; full dataset moves as JSON.</li>
+      <li>Demo dataset: 24 storeroom SKUs, one month of movement, 20 waste entries, daily flash series — realistic AED values for a Dubai property.</li>
+      <li>In production the inventory movement and theoretical usage columns are fed nightly from FMC/FBM and POS — the analytics layer stays exactly this.</li>
+    </ul>
+
+    <h3>Provenance</h3>
+    <p>Designed and built end-to-end with <b>Claude Fable 5</b> (Anthropic's Claude 5-family model) as a portfolio product by Vinish V. Kumar — the daily discipline that cut food cost 32% → 28% at S Hotel Group, productized.</p>
+  </div>
+</section>
+
+</main>
+<footer>
+  <span class="mono">COSTGUARD v1.0 · VINISH V. KUMAR · ENGINEERED WITH CLAUDE FABLE 5 · DATA STAYS IN YOUR BROWSER</span>
+</footer>
+
+<script>
+"use strict";
+const LS="costguard.v1";
+const fmt=(n,d=0)=>n.toLocaleString("en-AE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const aed=(n,d=0)=>"AED "+fmt(n,d);
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+
+/* ---------- demo data (seeded, deterministic) ---------- */
+function rng(seed){let s=seed;return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648}}
+function demoData(){
+  const r=rng(20260707);
+  const I=(name,cat,unit,cost,open,par,thQ)=>{
+    const purch=+(thQ*(0.9+r()*0.4)).toFixed(1);
+    const actual=thQ*(0.94+r()*0.14);            // ±? some over some under
+    const closing=Math.max(0,+(open+purch-actual).toFixed(1));
+    return {id:crypto.randomUUID(),name,cat,unit,cost,open,purch,closing,theo:thQ,par};
+  };
+  const items=[
+    I("Beef tenderloin","Food","kg",165,18,15,52),
+    I("Wagyu chuck (grind)","Food","kg",120,22,20,98),
+    I("Chicken breast","Food","kg",28,30,25,120),
+    I("Salmon fillet","Food","kg",92,14,12,55),
+    I("Lobster (whole)","Food","kg",140,8,8,27),
+    I("Prawns 16/20","Food","kg",68,10,10,30),
+    I("Truffle paste","Food","kg",480,2,1.5,5),
+    I("Parmesan","Food","kg",95,6,5,18),
+    I("Burrata","Food","pc",18,40,36,280),
+    I("Butter (unsalted)","Food","kg",32,20,15,64),
+    I("Cream 35%","Food","ltr",21,24,20,70),
+    I("Potato agria","Food","kg",6.5,60,50,340),
+    I("Romaine lettuce","Food","kg",14,18,15,68),
+    I("Chocolate 70%","Food","kg",78,8,6,30),
+    I("Vanilla ice cream","Food","ltr",38,15,12,44),
+    I("Espresso beans","Food","kg",110,12,10,28),
+    I("Bourbon","Beverage","btl",145,14,12,36),
+    I("Vodka premium","Beverage","btl",160,16,14,38),
+    I("Gin london dry","Beverage","btl",130,12,10,28),
+    I("Aperol","Beverage","btl",95,10,10,40),
+    I("Prosecco","Beverage","btl",88,20,18,56),
+    I("Coffee liqueur","Beverage","btl",120,8,6,23),
+    I("Fresh lime","Beverage","kg",9,15,12,46),
+    I("Milk","Beverage","ltr",7,30,25,140)
+  ];
+  // force a few storytelling variances
+  const bump=(n,f)=>{const it=items.find(i=>i.name===n);const extra=it.theo*f;it.closing=Math.max(0,+(it.closing-extra).toFixed(1))};
+  bump("Beef tenderloin",.062);bump("Vodka premium",.055);bump("Truffle paste",.09);bump("Prosecco",.04);
+  const reasons=["Spoilage","Prep waste","Over-production","Expired","Breakage","Comp / staff meal"];
+  const waste=[];const wr=rng(77);
+  for(let k=0;k<20;k++){
+    const it=items[Math.floor(wr()*items.length)];
+    const day=1+Math.floor(wr()*28);
+    waste.push({id:crypto.randomUUID(),date:`2026-06-${String(day).padStart(2,"0")}`,
+      item:it.id,qty:+(Math.max(0.05,wr()*(it.cat==="Food"?3:1))).toFixed(2),reason:reasons[Math.floor(wr()*reasons.length)]});
+  }
+  waste.sort((a,b)=>a.date<b.date?1:-1);
+  // daily flash series
+  const daily=[];const dr=rng(31);let base=28.6,baseB=19.2;
+  for(let d=1;d<=28;d++){
+    base+= (dr()-0.48)*0.7; baseB+=(dr()-0.5)*0.5;
+    base=clamp(base,26,33); baseB=clamp(baseB,17,23);
+    daily.push({d:`2026-06-${String(d).padStart(2,"0")}`,fc:+base.toFixed(1),bc:+baseB.toFixed(1)});
+  }
+  return {items,waste,daily,
+    settings:{period:"June 2026",revF:195000,revB:137000,tgtF:28,tgtB:20,watch:2,crit:5}};
+}
+
+let S;
+function load(){try{const raw=localStorage.getItem(LS);if(raw){S=JSON.parse(raw);return}}catch(e){} S=demoData()}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+
+/* ---------- engine ---------- */
+const usageQ=i=>i.open+i.purch-i.closing;
+const usageV=i=>usageQ(i)*i.cost;
+const theoV=i=>i.theo*i.cost;
+const varAed=i=>usageV(i)-theoV(i);
+const varPct=i=>theoV(i)>0?varAed(i)/theoV(i)*100:0;
+function status(i){
+  const p=Math.abs(varPct(i)),a=Math.abs(varAed(i));
+  if(a<50||p<=S.settings.watch)return"ok";
+  if(p<=S.settings.crit)return"watch";
+  return"crit";
+}
+const item=id=>S.items.find(i=>i.id===id);
+const wasteVal=w=>{const i=item(w.item);return i?w.qty*i.cost:0};
+function catCost(cat){return S.items.filter(i=>i.cat===cat).reduce((s,i)=>s+usageV(i),0)}
+function abcRows(){
+  const rows=[...S.items].sort((a,b)=>usageV(b)-usageV(a));
+  const tot=rows.reduce((s,i)=>s+usageV(i),0)||1;
+  let cum=0;
+  return rows.map(i=>{cum+=usageV(i);const c=cum/tot*100;
+    return {i,val:usageV(i),cum:c,cls:c<=80?"A":c<=95?"B":"C"}});
+}
+
+/* ---------- tooltip & svg ---------- */
+const tip=document.getElementById("tip");
+function showTip(html,x,y){tip.innerHTML=html;tip.style.display="block";
+  const w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=clamp(x+14,8,innerWidth-w-8)+"px";tip.style.top=clamp(y-h-10,8,innerHeight-h-8)+"px"}
+function hideTip(){tip.style.display="none"}
+const SVGNS="http://www.w3.org/2000/svg";
+function el(t,a,p){const e=document.createElementNS(SVGNS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function svgRoot(w,h,host){host.innerHTML="";const s=el("svg",{viewBox:`0 0 ${w} ${h}`,role:"img"});host.appendChild(s);return s}
+function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v||1)));const n=v/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
+function kTile(k,v,d,cls=""){return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d ${cls}">${d}</div></div>`}
+
+/* ---------- command center ---------- */
+function renderCC(){
+  document.getElementById("ccPeriod").textContent=S.settings.period;
+  const fc=catCost("Food"),bc=catCost("Beverage");
+  const fcp=S.settings.revF>0?fc/S.settings.revF*100:0;
+  const bcp=S.settings.revB>0?bc/S.settings.revB*100:0;
+  const totVar=S.items.reduce((s,i)=>s+varAed(i),0);
+  const wasteTot=S.waste.reduce((s,w)=>s+wasteVal(w),0);
+  const crits=S.items.filter(i=>status(i)==="crit");
+  document.getElementById("ccTiles").innerHTML=
+    kTile("Actual food cost",fmt(fcp,1)+"%",`target ${S.settings.tgtF}% · ${fcp<=S.settings.tgtF?"on target":"+"+fmt(fcp-S.settings.tgtF,1)+" pts over"}`,fcp<=S.settings.tgtF?"good":"bad")+
+    kTile("Actual beverage cost",fmt(bcp,1)+"%",`target ${S.settings.tgtB}% · ${bcp<=S.settings.tgtB?"on target":"+"+fmt(bcp-S.settings.tgtB,1)+" pts over"}`,bcp<=S.settings.tgtB?"good":"bad")+
+    kTile("Net usage variance",(totVar>=0?"+":"−")+aed(Math.abs(totVar)),`actual vs theoretical, all items`,totVar>60? "bad":"good")+
+    kTile("Waste logged MTD",aed(wasteTot),`${S.waste.length} entries · ${fmt(wasteTot/((fc+bc)||1)*100,1)}% of usage`)+
+    kTile("Critical variances",fmt(crits.length),crits.length?("worst: "+crits.sort((a,b)=>Math.abs(varAed(b))-Math.abs(varAed(a)))[0].name):"none — clean sheet",crits.length?"bad":"good");
+
+  /* flash line chart */
+  const host=document.getElementById("chFlash");
+  const W=980,H=260,pL=52,pR=16,pT=12,pB=30;
+  const svg=svgRoot(W,H,host);
+  const days=S.daily;
+  const lo=14,hi=36;
+  const x=i=>pL+(W-pL-pR)*i/(days.length-1);
+  const y=v=>pT+(H-pT-pB)*(1-(v-lo)/(hi-lo));
+  for(let g=15;g<=35;g+=5){
+    el("line",{x1:pL,x2:W-pR,y1:y(g),y2:y(g),class:"gridline"},svg);
+    el("text",{x:pL-8,y:y(g)+3,"text-anchor":"end",class:"ticktext"},svg).textContent=g+"%";
+  }
+  days.forEach((d,i)=>{if(i%4===0)el("text",{x:x(i),y:H-8,"text-anchor":"middle",class:"ticktext"},svg).textContent=d.d.slice(8)});
+  // target lines
+  [[S.settings.tgtF,"var(--s2)"],[S.settings.tgtB,"var(--s4)"]].forEach(([t,c])=>
+    el("line",{x1:pL,x2:W-pR,y1:y(t),y2:y(t),stroke:c,"stroke-width":1,"stroke-dasharray":"3 4",opacity:.7},svg));
+  const path=(key)=>days.map((d,i)=>(i?"L":"M")+x(i)+" "+y(d[key])).join(" ");
+  el("path",{d:path("fc"),fill:"none",stroke:"var(--s2)","stroke-width":2},svg);
+  el("path",{d:path("bc"),fill:"none",stroke:"var(--s4)","stroke-width":2},svg);
+  // endpoint emphasis + labels
+  const last=days.length-1;
+  el("circle",{cx:x(last),cy:y(days[last].fc),r:4,fill:"var(--s2)"},svg);
+  el("circle",{cx:x(last),cy:y(days[last].bc),r:4,fill:"var(--s4)"},svg);
+  el("text",{x:x(last)-6,y:y(days[last].fc)-8,"text-anchor":"end",class:"dlabel"},svg).textContent="F "+days[last].fc+"%";
+  el("text",{x:x(last)-6,y:y(days[last].bc)+16,"text-anchor":"end",class:"dlabel"},svg).textContent="B "+days[last].bc+"%";
+  // hover crosshair
+  const cross=el("line",{y1:pT,y2:H-pB,stroke:"var(--axis)","stroke-width":1,opacity:0},svg);
+  const hot=el("rect",{x:pL,y:pT,width:W-pL-pR,height:H-pT-pB,fill:"transparent"},svg);
+  hot.addEventListener("pointermove",e=>{
+    const r=svg.getBoundingClientRect();
+    const px=(e.clientX-r.left)*(W/r.width);
+    const i=clamp(Math.round((px-pL)/((W-pL-pR)/(days.length-1))),0,days.length-1);
+    cross.setAttribute("x1",x(i));cross.setAttribute("x2",x(i));cross.setAttribute("opacity",.6);
+    showTip(`<b>${days[i].d}</b><br>food <span class="num">${days[i].fc}%</span> (target ${S.settings.tgtF}%)<br>beverage <span class="num">${days[i].bc}%</span> (target ${S.settings.tgtB}%)`,e.clientX,e.clientY);
+  });
+  hot.addEventListener("pointerleave",()=>{cross.setAttribute("opacity",0);hideTip()});
+  document.getElementById("chFlashLeg").innerHTML=
+    `<span><span class="sw" style="background:var(--s2)"></span>Food cost %</span>
+     <span><span class="sw" style="background:var(--s4)"></span>Beverage cost %</span>
+     <span style="color:var(--muted)">· dashed = targets</span>`;
+
+  /* variance diverging bars */
+  const host2=document.getElementById("chVar");
+  const rows=[...S.items].sort((a,b)=>Math.abs(varAed(b))-Math.abs(varAed(a))).slice(0,9);
+  const W2=480,rH=27,pL2=150,pR2=8,pT2=6,H2=pT2+rows.length*rH+22;
+  const s2=svgRoot(W2,H2,host2);
+  const mx=niceMax(Math.max(...rows.map(i=>Math.abs(varAed(i)))));
+  const x0=pL2+(W2-pL2-pR2)/2;
+  const xs=v=>x0+(W2-pL2-pR2)/2*v/mx;
+  el("line",{x1:x0,x2:x0,y1:pT2,y2:H2-18,class:"axisline"},s2);
+  [[-mx,"−"+fmt(mx/1000,0)+"k"],[0,"0"],[mx,"+"+fmt(mx/1000,0)+"k"]].forEach(([v,t])=>
+    el("text",{x:xs(v),y:H2-4,"text-anchor":"middle",class:"ticktext"},s2).textContent=t);
+  rows.forEach((it,i)=>{
+    const yy=pT2+i*rH, v=varAed(it);
+    el("text",{x:pL2-8,y:yy+rH/2+4,"text-anchor":"end",class:"dlabel"},s2).textContent=it.name;
+    const b=el("rect",{x:Math.min(x0,xs(v)),y:yy+5,width:Math.max(Math.abs(xs(v)-x0),2),height:rH-11,rx:4,
+      fill:v>=0?"var(--divpos)":"var(--divneg)"},s2);
+    b.style.cursor="pointer";
+    b.addEventListener("pointermove",e=>showTip(
+      `<b>${it.name}</b><br>actual <span class="num">${fmt(usageQ(it),1)} ${it.unit}</span> vs theo <span class="num">${fmt(it.theo,1)}</span><br>variance <span class="num">${(v>=0?"+":"−")+aed(Math.abs(v),0)}</span> (${(varPct(it)>=0?"+":"")+fmt(varPct(it),1)}%)`,e.clientX,e.clientY));
+    b.addEventListener("pointerleave",hideTip);
+  });
+
+  /* par alerts */
+  const below=S.items.filter(i=>i.closing<i.par).sort((a,b)=>(a.closing/a.par)-(b.closing/b.par));
+  document.getElementById("parList").innerHTML= below.length?
+    `<table><thead><tr><th>Item</th><th class="r">On hand</th><th class="r">Par</th><th class="r">Suggested order</th></tr></thead><tbody>`+
+    below.map(i=>`<tr><td>${i.name}</td><td class="r">${fmt(i.closing,1)} ${i.unit}</td>
+      <td class="r">${fmt(i.par,1)}</td><td class="r"><b>${fmt(Math.max(0,i.par*1.5-i.closing),1)} ${i.unit}</b></td></tr>`).join("")+
+    "</tbody></table>" : "<p class='note'>All items at or above par.</p>";
+}
+
+/* ---------- variance table ---------- */
+let sortKey="varA",sortDir=-1;
+function renderVar(){
+  const cat=document.getElementById("varCat").value;
+  const st=document.getElementById("varStatus").value;
+  let rows=S.items.filter(i=>cat==="all"||i.cat===cat);
+  if(st==="crit")rows=rows.filter(i=>status(i)==="crit");
+  if(st==="watch")rows=rows.filter(i=>status(i)!=="ok");
+  const val={name:i=>i.name,cat:i=>i.cat,usage:i=>usageQ(i),theo:i=>i.theo,
+    usageA:i=>usageV(i),theoA:i=>theoV(i),varA:i=>varAed(i),varP:i=>varPct(i)};
+  rows.sort((a,b)=>{const va=val[sortKey](a),vb=val[sortKey](b);
+    return (typeof va==="string"? va.localeCompare(vb) : va-vb)*sortDir});
+  const h=(k,label,r)=>`<th class="sortable ${r?"r":""}" data-k="${k}">${label}${sortKey===k?(sortDir<0?" ↓":" ↑"):""}</th>`;
+  const t=document.getElementById("varTbl");
+  t.innerHTML=`<thead><tr>${h("name","Item")}${h("cat","Cat")}
+    ${h("usage","Actual qty",1)}${h("theo","Theo qty",1)}${h("usageA","Actual AED",1)}${h("theoA","Theo AED",1)}
+    ${h("varA","Variance AED",1)}${h("varP","Var %",1)}<th>Status</th></tr></thead><tbody>`+
+    rows.map(i=>{const s=status(i),v=varAed(i);
+      return `<tr><td>${i.name}</td><td>${i.cat}</td>
+      <td class="r">${fmt(usageQ(i),1)}</td><td class="r">${fmt(i.theo,1)}</td>
+      <td class="r">${fmt(usageV(i),0)}</td><td class="r">${fmt(theoV(i),0)}</td>
+      <td class="r" style="color:${Math.abs(v)<50?"inherit":v>0?"var(--crit)":"var(--accent)"}">${(v>=0?"+":"−")+fmt(Math.abs(v),0)}</td>
+      <td class="r">${(varPct(i)>=0?"+":"")+fmt(varPct(i),1)}%</td>
+      <td><span class="pill ${s}">${s.toUpperCase()}</span></td></tr>`}).join("")+
+    `</tbody><tbody><tr class="total"><td>Total (${rows.length} items)</td><td></td><td></td><td></td>
+      <td class="r">${fmt(rows.reduce((s,i)=>s+usageV(i),0),0)}</td>
+      <td class="r">${fmt(rows.reduce((s,i)=>s+theoV(i),0),0)}</td>
+      <td class="r">${(rows.reduce((s,i)=>s+varAed(i),0)>=0?"+":"−")+fmt(Math.abs(rows.reduce((s,i)=>s+varAed(i),0)),0)}</td>
+      <td></td><td></td></tr></tbody>`;
+  t.querySelectorAll("th.sortable").forEach(th=>th.addEventListener("click",()=>{
+    const k=th.dataset.k; if(sortKey===k)sortDir*=-1; else{sortKey=k;sortDir=-1} renderVar();
+  }));
+}
+
+/* ---------- waste ---------- */
+function renderWaste(){
+  const sel=document.getElementById("wItem");
+  if(!sel.options.length||sel.options.length!==S.items.length)
+    sel.innerHTML=S.items.map(i=>`<option value="${i.id}">${i.name} (${i.unit})</option>`).join("");
+  if(!document.getElementById("wDate").value)document.getElementById("wDate").value="2026-06-28";
+  const tot=S.waste.reduce((s,w)=>s+wasteVal(w),0);
+  const byReason={};S.waste.forEach(w=>{byReason[w.reason]=(byReason[w.reason]||0)+wasteVal(w)});
+  const worst=Object.entries(byReason).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById("wasteTiles").innerHTML=
+    kTile("Waste MTD",aed(tot),S.waste.length+" entries logged")+
+    kTile("Biggest leak",worst?worst[0]:"—",worst?aed(worst[1])+" MTD":"no entries")+
+    kTile("Daily average",aed(tot/28),"across the period")+
+    kTile("Vs usage",fmt(tot/((catCost("Food")+catCost("Beverage"))||1)*100,2)+"%","of total consumption value");
+  /* by reason bars */
+  const host=document.getElementById("chWasteReason");
+  const entries=Object.entries(byReason).sort((a,b)=>b[1]-a[1]);
+  const W=480,rH=28,pL=150,pR=64,pT=6,H=pT+entries.length*rH+8;
+  const svg=svgRoot(W,H,host);
+  const mx=niceMax(Math.max(...entries.map(e=>e[1]),1));
+  const x=v=>pL+(W-pL-pR)*v/mx;
+  entries.forEach(([k,v],i)=>{
+    const y=pT+i*rH;
+    el("text",{x:pL-8,y:y+rH/2+4,"text-anchor":"end",class:"dlabel"},svg).textContent=k;
+    const b=el("rect",{x:x(0),y:y+5,width:Math.max(x(v)-x(0),2),height:rH-11,rx:4,fill:"var(--accent)"},svg);
+    el("text",{x:x(v)+6,y:y+rH/2+4,class:"dlabel"},svg).textContent=fmt(v,0);
+    b.addEventListener("pointermove",e=>showTip(`<b>${k}</b><br><span class="num">${aed(v,0)}</span> · ${S.waste.filter(w=>w.reason===k).length} entries`,e.clientX,e.clientY));
+    b.addEventListener("pointerleave",hideTip);
+  });
+  el("line",{x1:pL,x2:pL,y1:pT,y2:H-2,class:"axisline"},svg);
+  /* table */
+  const t=document.getElementById("wasteTbl");
+  t.innerHTML=`<thead><tr><th>Date</th><th>Item</th><th class="r">Qty</th><th class="r">AED</th><th>Reason</th><th></th></tr></thead><tbody>`+
+    S.waste.slice(0,12).map(w=>{const i=item(w.item)||{};
+      return `<tr><td class="num">${w.date}</td><td>${i.name||"?"}</td>
+      <td class="r">${fmt(w.qty,2)} ${i.unit||""}</td><td class="r">${fmt(wasteVal(w),0)}</td>
+      <td style="font-size:12.5px">${w.reason}</td>
+      <td><button class="btn sm danger wDel" data-id="${w.id}" aria-label="delete entry">×</button></td></tr>`}).join("")+"</tbody>";
+  t.querySelectorAll(".wDel").forEach(b=>b.addEventListener("click",e=>{
+    S.waste=S.waste.filter(w=>w.id!==e.target.dataset.id);commit()}));
+}
+
+/* ---------- abc ---------- */
+function renderAbc(){
+  const rows=abcRows();
+  const host=document.getElementById("chAbc");
+  const W=980,H=320,pL=56,pR=56,pT=14,pB=70;
+  const svg=svgRoot(W,H,host);
+  const mx=niceMax(Math.max(...rows.map(r=>r.val)));
+  const n=rows.length;
+  const bw=(W-pL-pR)/n;
+  const x=i=>pL+bw*i;
+  const y=v=>pT+(H-pT-pB)*(1-v/mx);
+  const y2=v=>pT+(H-pT-pB)*(1-v/100);
+  for(let g=0;g<=100;g+=25){
+    el("line",{x1:pL,x2:W-pR,y1:y2(g),y2:y2(g),class:"gridline"},svg);
+    el("text",{x:W-pR+8,y:y2(g)+3,class:"ticktext"},svg).textContent=g+"%";
+  }
+  el("text",{x:pL-8,y:y(mx)+4,"text-anchor":"end",class:"ticktext"},svg).textContent=fmt(mx/1000,0)+"k";
+  el("text",{x:pL-8,y:y(0)+4,"text-anchor":"end",class:"ticktext"},svg).textContent="0";
+  const CLR={A:"var(--accent)",B:"var(--s3)",C:"var(--axis)"};
+  rows.forEach((r,i)=>{
+    const b=el("rect",{x:x(i)+2,y:y(r.val),width:Math.max(bw-4,2),height:Math.max(y(0)-y(r.val),1),rx:3,fill:CLR[r.cls]},svg);
+    b.addEventListener("pointermove",e=>showTip(
+      `<b>${r.i.name}</b> — Class ${r.cls}<br>usage <span class="num">${aed(r.val,0)}</span><br>cumulative <span class="num">${fmt(r.cum,1)}%</span>`,e.clientX,e.clientY));
+    b.addEventListener("pointerleave",hideTip);
+    const lbl=el("text",{x:x(i)+bw/2,y:H-pB+10,class:"ticktext",transform:`rotate(45 ${x(i)+bw/2} ${H-pB+10})`},svg);
+    lbl.textContent=r.i.name.length>14?r.i.name.slice(0,13)+"…":r.i.name;
+  });
+  el("path",{d:rows.map((r,i)=>(i?"L":"M")+(x(i)+bw/2)+" "+y2(r.cum)).join(" "),fill:"none",stroke:"var(--ink)","stroke-width":2,opacity:.7},svg);
+  [[80],[95]].forEach(([g])=>el("line",{x1:pL,x2:W-pR,y1:y2(g),y2:y2(g),stroke:"var(--ink)","stroke-width":1,"stroke-dasharray":"3 4",opacity:.35},svg));
+  document.getElementById("chAbcLeg").innerHTML=
+    `<span><span class="sw" style="background:var(--accent)"></span>Class A</span>
+     <span><span class="sw" style="background:var(--s3)"></span>Class B</span>
+     <span><span class="sw" style="background:var(--axis)"></span>Class C</span>
+     <span><span class="sw" style="background:var(--ink);height:2px;border-radius:0"></span>Cumulative share</span>`;
+  const t=document.getElementById("abcTbl");
+  const groups={A:"Count weekly · lock storage · named custodian",B:"Count fortnightly · spot-check on receiving",C:"Count at month-end only"};
+  t.innerHTML=`<thead><tr><th>Class</th><th class="r">Items</th><th class="r">Usage value</th><th class="r">Share</th><th>Discipline</th></tr></thead><tbody>`+
+    ["A","B","C"].map(c=>{const g=rows.filter(r=>r.cls===c);const tot=rows.reduce((s,r)=>s+r.val,0)||1;
+      const v=g.reduce((s,r)=>s+r.val,0);
+      return `<tr><td><span class="pill ${c.toLowerCase()}">CLASS ${c}</span></td>
+      <td class="r">${g.length}</td><td class="r">${fmt(v,0)}</td>
+      <td class="r">${fmt(v/tot*100,1)}%</td><td style="font-size:12.5px;color:var(--ink-2)">${groups[c]}</td></tr>`}).join("")+"</tbody>";
+}
+
+/* ---------- data tab ---------- */
+function renderData(){
+  const s=S.settings;
+  [["setPeriod",s.period],["setRevF",s.revF],["setRevB",s.revB],["setTgtF",s.tgtF],["setTgtB",s.tgtB],["setWatch",s.watch],["setCrit",s.crit]]
+    .forEach(([id,v])=>document.getElementById(id).value=v);
+  const t=document.getElementById("invTbl");
+  t.innerHTML=`<thead><tr><th style="min-width:170px">Item</th><th>Cat</th><th>Unit</th><th class="r">Unit cost</th>
+    <th class="r">Opening</th><th class="r">Purchases</th><th class="r">Closing</th><th class="r">Theo usage</th><th class="r">Par</th><th></th></tr></thead><tbody>`+
+    S.items.map((i,ix)=>`<tr>
+      <td><input value="${i.name.replace(/"/g,"&quot;")}" data-ix="${ix}" data-f="name" class="cell"></td>
+      <td><select data-ix="${ix}" data-f="cat" class="cell"><option ${i.cat==="Food"?"selected":""}>Food</option><option ${i.cat==="Beverage"?"selected":""}>Beverage</option></select></td>
+      <td><input value="${i.unit}" data-ix="${ix}" data-f="unit" class="cell" style="width:56px"></td>
+      ${["cost","open","purch","closing","theo","par"].map(f=>
+        `<td class="r"><input type="number" step="0.1" min="0" value="${i[f]}" data-ix="${ix}" data-f="${f}" class="cell" style="width:86px;text-align:right"></td>`).join("")}
+      <td><button class="btn sm danger iDel" data-ix="${ix}">×</button></td></tr>`).join("")+"</tbody>";
+  t.querySelectorAll(".cell").forEach(e=>e.addEventListener("change",ev=>{
+    const it=S.items[+ev.target.dataset.ix],f=ev.target.dataset.f;
+    it[f]=(f==="name"||f==="unit"||f==="cat")?ev.target.value:(+ev.target.value||0);commit();
+  }));
+  t.querySelectorAll(".iDel").forEach(e=>e.addEventListener("click",ev=>{S.items.splice(+ev.target.dataset.ix,1);commit()}));
+}
+
+/* ---------- io ---------- */
+function dl(name,text,type="text/csv"){const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const csvq=s=>`"${String(s).replace(/"/g,'""')}"`;
+function expVar(){
+  dl("costguard-variance.csv","item,category,unit,unit_cost,opening,purchases,closing,actual_qty,theo_qty,actual_aed,theo_aed,variance_aed,variance_pct,status\n"+
+    S.items.map(i=>[csvq(i.name),i.cat,i.unit,i.cost,i.open,i.purch,i.closing,usageQ(i).toFixed(1),i.theo,
+      usageV(i).toFixed(0),theoV(i).toFixed(0),varAed(i).toFixed(0),varPct(i).toFixed(1),status(i)].join(",")).join("\n"));
+}
+function expWaste(){
+  dl("costguard-waste.csv","date,item,qty,unit,value_aed,reason\n"+
+    S.waste.map(w=>{const i=item(w.item)||{};return [w.date,csvq(i.name||"?"),w.qty,i.unit||"",wasteVal(w).toFixed(0),csvq(w.reason)].join(",")}).join("\n"));
+}
+
+/* ---------- wiring ---------- */
+const views=["cc","var","waste","abc","data","manual"];
+function show(v){views.forEach(x=>document.getElementById("v-"+x).classList.toggle("on",x===v));
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));render(v)}
+function render(v){
+  if(v==="cc")renderCC(); else if(v==="var")renderVar();
+  else if(v==="waste")renderWaste(); else if(v==="abc")renderAbc();
+  else if(v==="data")renderData();
+}
+function commit(){save();const v=views.find(x=>document.getElementById("v-"+x).classList.contains("on"));render(v)}
+document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)});
+document.getElementById("themeBtn").addEventListener("click",()=>{
+  const r=document.documentElement;
+  const dark=matchMedia("(prefers-color-scheme: dark)").matches;
+  const cur=r.dataset.theme||(dark?"dark":"light");
+  r.dataset.theme=cur==="dark"?"light":"dark";
+});
+["varCat","varStatus"].forEach(id=>document.getElementById(id).addEventListener("change",renderVar));
+document.getElementById("wAdd").addEventListener("click",()=>{
+  const d=document.getElementById("wDate").value,it=document.getElementById("wItem").value,
+    q=+document.getElementById("wQty").value,rs=document.getElementById("wReason").value;
+  if(!d||!it||!(q>0)){alert("Enter a date, item and a quantity above zero.");return}
+  S.waste.unshift({id:crypto.randomUUID(),date:d,item:it,qty:q,reason:rs});commit();
+});
+[["setPeriod","period",1],["setRevF","revF",0],["setRevB","revB",0],["setTgtF","tgtF",0],["setTgtB","tgtB",0],["setWatch","watch",0],["setCrit","crit",0]]
+  .forEach(([id,key,str])=>document.getElementById(id).addEventListener("change",e=>{
+    S.settings[key]=str?e.target.value:(+e.target.value||0);commit()}));
+document.getElementById("addItem").addEventListener("click",()=>{
+  S.items.push({id:crypto.randomUUID(),name:"New item",cat:"Food",unit:"kg",cost:10,open:0,purch:0,closing:0,theo:0,par:0});commit()});
+document.getElementById("expVar").addEventListener("click",expVar);
+document.getElementById("expWaste").addEventListener("click",expWaste);
+document.getElementById("expAll").addEventListener("click",()=>dl("costguard-dataset.json",JSON.stringify(S,null,2),"application/json"));
+document.getElementById("impAll").addEventListener("click",()=>document.getElementById("impFile").click());
+document.getElementById("impFile").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{try{const d=JSON.parse(t);
+    if(!d.items||!d.waste||!d.settings)throw new Error("shape");
+    S=d;commit();alert("Dataset imported.")}catch(err){alert("Import failed: not a CostGuard dataset file.")}});
+  e.target.value="";
+});
+document.getElementById("resetAll").addEventListener("click",()=>{
+  if(!confirm("Replace all data with the demo dataset?"))return;S=demoData();commit()});
+
+load();save();show("cc");
+</script>
